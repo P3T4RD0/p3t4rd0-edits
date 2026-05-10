@@ -62,26 +62,46 @@ const loginBtn = document.getElementById('login-btn');
 
 // ... dentro del if (accessToken)
 if (loginBtn) {
-    const span = loginBtn.querySelector('span');
-    if (span) span.innerText = 'Cargando...';
-
-    fetch('https://discord.com/api/users/@me', {
-        headers: { Authorization: `Bearer ${accessToken}` }, // Sin espacio al final
-    })
-    .then(res => {
-        if (!res.ok) throw new Error('Token inválido');
-        return res.json();
-    })
-    .then(user => {
-        if (user.username) {
-            // ... resto de tu lógica
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        if (span) span.innerText = 'Error Login';
+    loginBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        // Login implícito para la web (solo para mostrar el nombre)
+        const url = `https://discord.com/api/oauth2/authorize?client_id=${CLIENT_ID}&redirect_uri=${encodeURIComponent(REDIRECT_URI_SHOP)}&response_type=token&scope=identify`;
+        window.location.href = url;
     });
 }
+
+// Detectar retorno del login de la navbar
+window.addEventListener('load', () => {
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const accessToken = fragment.get('access_token');
+
+    if (accessToken) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        const span = loginBtn.querySelector('span');
+        span.innerText = 'Cargando...';
+
+        fetch('https://discord.com/api/users/@me', {
+            headers: { Authorization: `Bearer ${accessToken}` },
+        })
+        .then(res => res.json())
+        .then(user => {
+            if (user.username) {
+                span.innerText = user.username;
+                loginBtn.style.background = 'rgba(255, 255, 255, 0.1)';
+                loginBtn.style.border = '1px solid var(--primary)';
+                
+                if (user.avatar) {
+                    const icon = loginBtn.querySelector('.discord-icon');
+                    const avatarUrl = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png`;
+                    if (icon) icon.outerHTML = `<img src="${avatarUrl}" style="width:20px;height:20px;border-radius:50%">`;
+                }
+            }
+        })
+        .catch(err => {
+            console.error('Error:', err);
+            span.innerText = 'Error Login';
+        });
+    }
 });
 
 // Pricing Tab System
